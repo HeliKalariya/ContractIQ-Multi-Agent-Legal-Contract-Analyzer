@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from fastapi import Depends
 from fastapi import File
 from fastapi import HTTPException
+from fastapi import Query
 from fastapi import Request
 from fastapi import status
 from fastapi import UploadFile
@@ -95,10 +96,59 @@ def profile_payload(user: User) -> dict:
         "email": user.email,
         "organization": user.organization,
         "job_title": user.job_title,
+        "phone_number": user.phone_number,
+        "address": user.address,
+        "address_place_id": user.address_place_id,
         "profile_image": user.profile_image,
         "role": user.role,
         "theme": user.theme or "light",
     }
+
+
+@router.get("/address-suggestions")
+async def address_suggestions(text: str = Query(..., min_length=3, max_length=200)):
+    """Return address choices from Geoapify without exposing the provider key."""
+    if not settings.GEOAPIFY_API_KEY:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Address search is not configured. Add GEOAPIFY_API_KEY to backend/.env.",
+        )
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            response = await client.get(
+                "https://api.geoapify.com/v1/geocode/autocomplete",
+                params={
+                    "text": text.strip(),
+                    "format": "json",
+                    "limit": 5,
+                    "apiKey": settings.GEOAPIFY_API_KEY,
+                },
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Address suggestions are temporarily unavailable. Please try again.",
+        )
+
+    suggestions = []
+    for result in payload.get("results", []):
+        place_id = str(result.get("place_id") or "").strip()
+        formatted = str(result.get("formatted") or "").strip()
+        if place_id and formatted:
+            suggestions.append(
+                {
+                    "place_id": place_id,
+                    "formatted": formatted,
+                    "city": result.get("city") or result.get("town") or result.get("village"),
+                    "state": result.get("state"),
+                    "country": result.get("country"),
+                    "postcode": result.get("postcode"),
+                }
+            )
+    return {"suggestions": suggestions}
 
 
 @router.post(
@@ -327,6 +377,13 @@ def update_profile(
     current_user.full_name = request.full_name.strip()
     current_user.organization = request.organization.strip() if request.organization else None
     current_user.job_title = request.job_title.strip() if request.job_title else None
+    if request.phone_number is not None:
+        current_user.phone_number = request.phone_number
+    # Addresses are only accepted with the corresponding provider place ID,
+    # which the address selector supplies after a user chooses a suggestion.
+    if request.address and request.address_place_id:
+        current_user.address = request.address
+        current_user.address_place_id = request.address_place_id
     db.commit()
     db.refresh(current_user)
 

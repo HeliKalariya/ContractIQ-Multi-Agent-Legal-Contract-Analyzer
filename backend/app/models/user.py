@@ -13,6 +13,13 @@ class User(Base):
 
     email = Column(String(255), unique=True, index=True, nullable=False)
 
+    # Contact details are collected during password registration. They remain
+    # nullable because an existing or Google-created account may complete them
+    # later from the profile screen.
+    phone_number = Column(String(20), nullable=True)
+    address = Column(String(500), nullable=True)
+    address_place_id = Column(String(255), nullable=True)
+
     # Google provides a stable subject identifier. Keeping it lets us identify
     # the same Google account even if its display name changes.
     google_id = Column(String(255), unique=True, index=True, nullable=True)

@@ -58,6 +58,10 @@ class Settings:
         "http://127.0.0.1:8000/api/auth/google/callback",
     ).strip()
 
+    # Geoapify powers verified address suggestions. Keep this server-side so
+    # the API key is never sent to a browser.
+    GEOAPIFY_API_KEY = os.getenv("GEOAPIFY_API_KEY", "").strip()
+
     # ==========================
     # Project Paths
     # ==========================

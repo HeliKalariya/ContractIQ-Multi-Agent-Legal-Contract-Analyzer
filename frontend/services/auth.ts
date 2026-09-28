@@ -45,9 +45,13 @@ export async function loginUser(
 // ================= REGISTER =================
 
 export async function registerUser(
-    fullName: string,
+    firstName: string,
+    lastName: string,
     email: string,
-    password: string
+    password: string,
+    phoneNumber: string,
+    address: string,
+    addressPlaceId: string,
 ) {
 
     const response = await fetch(
@@ -60,9 +64,13 @@ export async function registerUser(
             },
 
             body: JSON.stringify({
-                full_name: fullName,
+                first_name: firstName,
+                last_name: lastName,
                 email: email,
                 password: password,
+                phone_number: phoneNumber,
+                address,
+                address_place_id: addressPlaceId,
             }),
         }
     );

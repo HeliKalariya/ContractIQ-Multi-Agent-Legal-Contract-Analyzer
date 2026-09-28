@@ -47,11 +47,14 @@ class AuthService:
 
         user = User(
 
-            full_name=request.full_name,
+            full_name=f"{request.first_name} {request.last_name}",
 
             email=request.email,
 
-            hashed_password=hash_password(request.password)
+            hashed_password=hash_password(request.password),
+            phone_number=request.phone_number,
+            address=request.address,
+            address_place_id=request.address_place_id,
 
         )
 

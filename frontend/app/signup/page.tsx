@@ -17,61 +17,83 @@
   import PrimaryButton from "@/components/auth/PrimaryButton";
   import Divider from "@/components/auth/Divider";
   import GoogleButton from "@/components/auth/GoogleButton";
+  import AddressAutocomplete from "@/components/auth/AddressAutocomplete";
 
   export default function SignupPage() {
     
       const router = useRouter();
 
-    const [fullName, setFullName] = useState("");
+    const [firstName, setFirstName] = useState("");
+    const [lastName, setLastName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [phoneNumber, setPhoneNumber] = useState("");
+    const [address, setAddress] = useState("");
+    const [addressPlaceId, setAddressPlaceId] = useState("");
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState({
-      fullName: "",
+      firstName: "",
+      lastName: "",
       email: "",
       password: "",
+      phoneNumber: "",
+      address: "",
     });
     const passwordStrength = getPasswordStrength(password);
     // Derive button state from the latest field values, not from old error text.
     // This guarantees the button becomes usable as soon as the user fixes an error.
-    const currentValidation = validateSignup(fullName, email, password);
-    const isFormValid = !currentValidation.fullName && !currentValidation.email && !currentValidation.password;
+    const currentValidation = validateSignup(firstName, lastName, email, password, phoneNumber, address, addressPlaceId);
+    const isFormValid = !currentValidation.firstName && !currentValidation.lastName && !currentValidation.email && !currentValidation.password && !currentValidation.phoneNumber && !currentValidation.address;
     const [touched, setTouched] = useState({
-      fullName: false,
+      firstName: false,
+      lastName: false,
       email: false,
       password: false,
+      phoneNumber: false,
+      address: false,
     });
 
-    function updateSignupField(field: "fullName" | "email" | "password", value: string) {
-      const nextFullName = field === "fullName" ? value : fullName;
+    function updateSignupField(field: "firstName" | "lastName" | "email" | "password" | "phoneNumber", value: string) {
+      const nextFirstName = field === "firstName" ? value : firstName;
+      const nextLastName = field === "lastName" ? value : lastName;
       const nextEmail = field === "email" ? value : email;
       const nextPassword = field === "password" ? value : password;
-      if (field === "fullName") setFullName(value);
+      const nextPhoneNumber = field === "phoneNumber" ? value : phoneNumber;
+      if (field === "firstName") setFirstName(value);
+      if (field === "lastName") setLastName(value);
       if (field === "email") setEmail(value);
       if (field === "password") setPassword(value);
+      if (field === "phoneNumber") setPhoneNumber(value);
       setTouched((current) => ({ ...current, [field]: true }));
-      setErrors(validateSignup(nextFullName, nextEmail, nextPassword));
+      setErrors(validateSignup(nextFirstName, nextLastName, nextEmail, nextPassword, nextPhoneNumber, address, addressPlaceId));
     }
     
     const handleSignup = async () => {
 
       const validationErrors = validateSignup(
-    fullName,
+    firstName,
+    lastName,
     email,
-    password
+    password,
+    phoneNumber,
+    address,
+    addressPlaceId,
   );
   
     // Run Validation
     setErrors(validationErrors);
-    setTouched({ fullName: true, email: true, password: true });
+    setTouched({ firstName: true, lastName: true, email: true, password: true, phoneNumber: true, address: true });
 
     
 
     // Stop if there are any errors
     if (
-      validationErrors.fullName ||
+      validationErrors.firstName ||
+      validationErrors.lastName ||
       validationErrors.email ||
       validationErrors.password
+      || validationErrors.phoneNumber
+      || validationErrors.address
     ) {
       return;
     }
@@ -81,17 +103,24 @@
     try {
 
       await registerUser(
-        fullName,
+        firstName,
+        lastName,
         email,
-        password
+        password,
+        phoneNumber,
+        address,
+        addressPlaceId,
       );
 
       toast.success("Account created", { description: "A six-digit verification code was sent to your email." });
 
       setErrors({
-        fullName: "",
+        firstName: "",
+        lastName: "",
         email: "",
         password: "",
+        phoneNumber: "",
+        address: "",
       });
 
       setTimeout(() => router.push(`/verify-email?email=${encodeURIComponent(email)}`), 700);
@@ -99,7 +128,7 @@
     }catch (error) {
     const message = error instanceof Error ? error.message : "Could not create account.";
     if (message.includes("already registered")) {
-      setErrors({ fullName: "", email: message, password: "" });
+      setErrors({ firstName: "", lastName: "", email: message, password: "", phoneNumber: "", address: "" });
     }
     toast.error("Registration failed", { description: message });
     
@@ -115,7 +144,7 @@
       <AuthLayout>
         <AuthHeader />
 
-        <div className="rounded-2xl border border-black/15 bg-[#EAE6DB] p-6 shadow-lg shadow-black/5">
+        <div className="rounded-2xl border border-black/15 bg-[#EAE6DB] p-5 shadow-lg shadow-black/5 sm:p-6">
 
           {/* Heading */}
 
@@ -127,38 +156,37 @@
             Get started free. No credit card required.
           </p>
 
-          <div>
-            {/* Full Name */}
-            <AuthInput
-              label="Name"
-              type="text"
-              placeholder="Jane Doe"
-              name="name"
-              value={fullName}
-              onChange={(event) => updateSignupField("fullName", event.target.value)}
-            />
-            <ErrorMessage
-              message={
-                touched.fullName
-                  ? errors.fullName
-                  : ""
-              }
-            />
-            {/* Email */}
-            <AuthInput
-              label="Email"
-              type="email"
-              placeholder="you@example.com"
-              name="email"
-              value={email}
-              onChange={(event) => updateSignupField("email", event.target.value)}
-            />
-            <ErrorMessage
-              message={
-                touched.email
-                  ? errors.email
-                  : ""
-              }
+          <div className="[&_.mt-4]:!mt-2 [&_.my-3]:!my-2 [&_.text-red-600]:text-xs">
+            <div className="grid min-w-0 gap-x-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <AuthInput label="First name" type="text" placeholder="Jane" name="first-name" value={firstName} onChange={(event) => updateSignupField("firstName", event.target.value)} />
+                <ErrorMessage message={touched.firstName ? errors.firstName : ""} />
+              </div>
+              <div className="min-w-0">
+                <AuthInput label="Last name" type="text" placeholder="Doe" name="last-name" value={lastName} onChange={(event) => updateSignupField("lastName", event.target.value)} />
+                <ErrorMessage message={touched.lastName ? errors.lastName : ""} />
+              </div>
+              <div className="min-w-0">
+                <AuthInput label="Email" type="email" placeholder="you@example.com" name="email" value={email} onChange={(event) => updateSignupField("email", event.target.value)} />
+                <ErrorMessage message={touched.email ? errors.email : ""} />
+              </div>
+              <div className="min-w-0">
+                <AuthInput label="Phone number" type="tel" placeholder="+91 98765 43210" name="phone" value={phoneNumber} onChange={(event) => updateSignupField("phoneNumber", event.target.value)} />
+                <ErrorMessage message={touched.phoneNumber ? errors.phoneNumber : ""} />
+              </div>
+            </div>
+            <AddressAutocomplete
+              value={address}
+              placeId={addressPlaceId}
+              error={touched.address ? errors.address : ""}
+              onSelect={(suggestion) => {
+                const nextAddress = suggestion?.formatted ?? "";
+                const nextPlaceId = suggestion?.place_id ?? "";
+                setAddress(nextAddress);
+                setAddressPlaceId(nextPlaceId);
+                setTouched((current) => ({ ...current, address: true }));
+                setErrors(validateSignup(firstName, lastName, email, password, phoneNumber, nextAddress, nextPlaceId));
+              }}
             />
             {/* Password */}
             <PasswordInput
@@ -168,30 +196,16 @@
               value={password}
               onChange={(event) => updateSignupField("password", event.target.value)}
             />
-            <ErrorMessage
-                message={
-                  touched.password
-                    ? errors.password
-                    : ""
-                }
-              />
-            {password && (
-              <p
-                className={`mt-1 text-sm font-medium ${
-                  passwordStrength === "Weak"
-                    ? "text-red-500"
-                    : passwordStrength === "Medium"
-                    ? "text-yellow-500"
-                    : "text-green-600"
-                }`}
-              >
-                Password Strength: {passwordStrength}
-              </p>
+            {(touched.password && errors.password || password) && (
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+                {touched.password && errors.password && <span className="text-red-600">{errors.password}</span>}
+                {password && <span className={`font-medium ${passwordStrength === "Weak" ? "text-red-500" : passwordStrength === "Medium" ? "text-yellow-600" : "text-green-600"}`}>Strength: {passwordStrength}</span>}
+              </div>
             )}
           </div>
           {/* Create Account Button */}
 
-          <div className="mt-5">
+          <div className="mt-1.5">
             <PrimaryButton
                 text={
                     loading
@@ -219,7 +233,7 @@
 
           {/* Login Link */}
 
-          <p className="mt-5 text-center text-sm text-[#526174]">
+          <p className="mt-4 text-center text-sm text-[#526174]">
             Already have an account?{" "}
             <Link
               href="/login"

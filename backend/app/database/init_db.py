@@ -39,6 +39,9 @@ def init_db():
         "theme": "VARCHAR(30) NOT NULL DEFAULT 'system'",
         "notifications": "BOOLEAN NOT NULL DEFAULT TRUE",
         "google_id": "VARCHAR(255)",
+        "phone_number": "VARCHAR(20)",
+        "address": "VARCHAR(500)",
+        "address_place_id": "VARCHAR(255)",
     }
 
     with engine.begin() as connection:

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { API_URL, authenticatedFetch } from "@/lib/api";
 import { readPageCache, writePageCache } from "@/lib/client-cache";
+import AddressAutocomplete from "@/components/auth/AddressAutocomplete";
 
 type Profile = {
   full_name: string;
@@ -14,9 +15,12 @@ type Profile = {
   organization: string | null;
   job_title: string | null;
   profile_image: string | null;
+  phone_number: string | null;
+  address: string | null;
+  address_place_id: string | null;
 };
 
-const emptyProfile: Profile = { full_name: "", email: "", organization: "", job_title: "", profile_image: null };
+const emptyProfile: Profile = { full_name: "", email: "", organization: "", job_title: "", profile_image: null, phone_number: "", address: "", address_place_id: "" };
 
 /** Lets the user update their account details and profile picture. */
 export default function ProfilePage() {
@@ -76,7 +80,14 @@ export default function ProfilePage() {
       const response = await authenticatedFetch(`${API_URL}/api/auth/me`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...profile, organization: profile.organization || null, job_title: profile.job_title || null }),
+        body: JSON.stringify({
+          ...profile,
+          organization: profile.organization || null,
+          job_title: profile.job_title || null,
+          phone_number: profile.phone_number || null,
+          address: profile.address || null,
+          address_place_id: profile.address_place_id || null,
+        }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail ?? "Could not save changes.");
@@ -164,6 +175,21 @@ export default function ProfilePage() {
               <ProfileField label="Email" type="email" value={profile.email} disabled helpText="Your email address cannot be changed." onChange={() => undefined} />
               <ProfileField label="Organization" value={profile.organization ?? ""} disabled={!isEditing} onChange={(value) => updateField("organization", value)} />
               <ProfileField label="Job title" value={profile.job_title ?? ""} disabled={!isEditing} onChange={(value) => updateField("job_title", value)} />
+              <ProfileField label="Phone number" type="tel" value={profile.phone_number ?? ""} disabled={!isEditing} onChange={(value) => updateField("phone_number", value)} />
+              <div className="sm:col-span-2">
+                <AddressAutocomplete
+                  label="Address"
+                  value={profile.address ?? ""}
+                  placeId={profile.address_place_id ?? ""}
+                  disabled={!isEditing}
+                  helpText="Select a verified address suggestion to update this field."
+                  onSelect={(suggestion) => setProfile((current) => ({
+                    ...current,
+                    address: suggestion?.formatted ?? "",
+                    address_place_id: suggestion?.place_id ?? "",
+                  }))}
+                />
+              </div>
             </div>
 
             {isEditing && <div className="mt-7 flex flex-col-reverse gap-3 border-t border-black/10 pt-5 sm:flex-row sm:justify-end"><button type="button" onClick={() => { setProfile(savedProfile); setIsEditing(false); }} disabled={isSaving} className="rounded-xl border border-black/15 bg-[#F7F3EA] px-5 py-2.5 text-sm font-semibold transition hover:bg-white disabled:opacity-60">Cancel</button><button type="button" onClick={() => void saveProfile()} disabled={isSaving || !hasChanges} className="rounded-xl bg-[#181211] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-50">{isSaving ? "Saving..." : "Save changes"}</button></div>}

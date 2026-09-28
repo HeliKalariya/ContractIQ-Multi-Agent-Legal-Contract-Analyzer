@@ -1,41 +1,47 @@
 // validations/signupValidation.ts
 
 export interface SignupErrors {
-  fullName: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
+  phoneNumber: string;
+  address: string;
 }
 
 export function validateSignup(
-  fullName: string,
+  firstName: string,
+  lastName: string,
   email: string,
-  password: string
+  password: string,
+  phoneNumber: string,
+  address: string,
+  addressPlaceId: string,
 ): SignupErrors {
 
   const errors: SignupErrors = {
-  fullName: "",
+  firstName: "",
+  lastName: "",
   email: "",
   password: "",
+  phoneNumber: "",
+  address: "",
 };
 
   // ==========================
-  // Full Name Validation
+  // First and last name validation
   // ==========================
 
-  const trimmedName = fullName
-  .trim()
-  .replace(/\s+/g, " ");
-
-  if (!trimmedName) {
-    errors.fullName = "Full name is required.";
-  } else if (trimmedName.length < 3) {
-    errors.fullName = "Full name must be at least 3 characters.";
-  } else if (trimmedName.length > 100) {
-    errors.fullName = "Full name cannot exceed 100 characters.";
-  } else if (!/^[A-Za-z ]+$/.test(trimmedName)) {
-    errors.fullName =
-      "Full name can contain only letters and spaces.";
-  }
+  const validateNamePart = (value: string, label: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return `${label} is required.`;
+    if (trimmed.length < 2) return `${label} must be at least 2 characters.`;
+    if (trimmed.length > 50) return `${label} cannot exceed 50 characters.`;
+    if (!/^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/.test(trimmed)) return `${label} can contain only letters, spaces, apostrophes, and hyphens.`;
+    return "";
+  };
+  errors.firstName = validateNamePart(firstName, "First name");
+  errors.lastName = validateNamePart(lastName, "Last name");
 
   // ==========================
   // Email Validation
@@ -65,6 +71,23 @@ else if (
   errors.email = "Enter a valid email address.";
 
 }
+
+  // ==========================
+  // Phone number validation
+  // ==========================
+  const normalisedPhone = phoneNumber.replace(/[\s().-]/g, "");
+  if (!normalisedPhone) {
+    errors.phoneNumber = "Phone number is required.";
+  } else if (!/^\+?[1-9]\d{7,14}$/.test(normalisedPhone)) {
+    errors.phoneNumber = "Enter a valid phone number with 8 to 15 digits.";
+  }
+
+  // ==========================
+  // Address validation
+  // ==========================
+  if (!address.trim() || !addressPlaceId.trim()) {
+    errors.address = "Choose an address from the suggestions.";
+  }
 
   // ==========================
 // Password Validation
